@@ -1,0 +1,19 @@
+Log generated at: 2026-01-12 08:30:15.959
+================================================================================
+Update Knowledge Base Operation
+================================================================================
+Processing Time:
+  Reading time: 0.4076 seconds
+  Vectorization time: 3.5280 seconds
+  Total processing time: 3.9750 seconds
+
+Data Information:
+  Total records: 410
+  Processed items: 384
+  Error count: 0
+
+Other Information:
+  use_semantic_matching: True
+  model_available: True
+  master_file_path: uploads/A.xlsx
+================================================================================

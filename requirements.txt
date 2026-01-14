@@ -1,0 +1,10 @@
+# 安装依赖命令：pip install --only-binary :all: -r requirements.txt
+# 使用 --only-binary 选项避免编译问题
+
+Flask
+pandas
+openpyxl
+fuzzywuzzy
+sentence-transformers
+numpy
+annoy
