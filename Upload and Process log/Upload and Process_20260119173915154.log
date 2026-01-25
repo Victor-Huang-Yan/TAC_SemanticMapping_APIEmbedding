@@ -1,0 +1,38 @@
+Log generated at: 2026-01-19 17:39:15.155
+================================================================================
+Upload and Process Operation
+================================================================================
+Processing Time:
+  Reading time: 0.0148 seconds
+  Vectorization time: 0.5928 seconds
+  Total processing time: 0.6102 seconds
+
+Data Information:
+  Total records: 50
+  Processed items: 50
+
+Matching Information:
+  Exact matches: 0
+  Semantic matches: 50
+  Fuzzy matches: 0
+  No matches: 0
+
+Vector Angular Similarities (Top 10):
+  Rank  | Similarity | Master Sub Material | Import Sub Material
+  ------------------------------------------------------------------------------------------
+     1 | 28.9448 | Packaging Handling fee         | Amortization cost             
+     2 | 42.1100 | Offloading, Palletized 40ft    | Capex-3000 sqft               
+     3 | 28.5927 | 3T Pickup                      | Opex-3000 sqft                
+     4 | 41.5933 | Offloading, Palletized 40ft    | Management-3000 sqft          
+     5 | 41.4868 | Offloading, Palletized 40ft    | Manpower-3000 sqft            
+     6 | 39.8951 | Offloading, Palletized 40ft    | Capex-27000 sqft              
+     7 | 32.6087 | Storage Per day Per CBM        | Rentals-27,000 sqft (2% Annual
+     8 | 32.5712 | Storage Per day Per CBM        | Rentals-27,000 sqft (2% Annual
+     9 | 31.4806 | Storage Per day Per CBM        | Rentals-27,000 sqft (2% Annual
+    10 | 35.1858 | Export 40'                     | Opex-27000 sqft               
+
+Other Information:
+  use_semantic_matching: True
+  model_available: True
+  ann_index_available: True
+================================================================================

@@ -404,6 +404,11 @@ def process_excel(file_path):
         if not all(col in df_user.columns for col in required_columns):
             return None, "Uploaded file is missing required columns."
         
+        # Convert columns to string type to avoid dtype compatibility issues
+        string_columns = ['TRANSACTION_TYPE', 'IMLUI_Billable Date', 'IMLUI_Billable Qty', 'IMLUI_Document ID']
+        for col in string_columns:
+            df_user[col] = df_user[col].astype(str).replace('nan', '')
+        
         # Use globally preprocessed master_dict
         
         # Dictionary to track the matching method used for each row
@@ -515,8 +520,8 @@ def process_excel(file_path):
                     
                     # If ANN index is unavailable or error occurs, fallback to linear search
                     if best_match is None:
-                        # Limit search range, only check first 100 most likely matches
-                        limited_master_items = list(master_dict.items())[:100]
+                        # Search all master items
+                        limited_master_items = list(master_dict.items())
                         
                         for (master_material, master_sub_material, master_uom), values in limited_master_items:
                             # Calculate combined similarity score
@@ -562,8 +567,8 @@ def process_excel(file_path):
                                 best_fuzzy_score = current_fuzzy_score
                                 best_master_sub_material = master_sub_material
                     
-                    # Use the best match if similarity score is above threshold (e.g., 70)
-                    if best_match and best_score > 70:
+                    # Use the best match regardless of similarity score
+                    if best_match:
                         transaction_type, billable_date, billable_qty, document_id = best_match
                         df_user.at[index, 'TRANSACTION_TYPE'] = transaction_type
                         df_user.at[index, 'IMLUI_Billable Date'] = billable_date
@@ -653,7 +658,77 @@ def process_excel(file_path):
         
         # Save the result to a new file with timestamp
         output_file_path = os.path.join(app.config['UPLOAD_FOLDER'], f'MappingResult_{timestamp}.xlsx')
+        
+        # First save as regular Excel file
         df_user.to_excel(output_file_path, index=False)
+        
+        # Then open and format cells
+        from openpyxl import load_workbook
+        from openpyxl.styles import PatternFill
+        
+        wb = load_workbook(output_file_path)
+        ws = wb.active
+        
+        # Find column indices
+        header_row = 1
+        final_score_col = None
+        semantic_score_col = None
+        sub_material_col = None
+        matched_sub_material_col = None
+        
+        for col in ws.iter_cols(min_row=header_row, max_row=header_row):
+            for cell in col:
+                if cell.value == 'Final Combined Score':
+                    final_score_col = cell.column
+                elif cell.value == 'Semantic Score':
+                    semantic_score_col = cell.column
+                elif cell.value == 'SUB_MATERIAL_NAME':
+                    sub_material_col = cell.column
+                elif cell.value == 'Matched Master SUB_MATERIAL_NAME':
+                    matched_sub_material_col = cell.column
+        
+        # Define fill styles
+        red_fill = PatternFill(start_color='FF9999', end_color='FF9999', fill_type='solid')
+        yellow_fill = PatternFill(start_color='FFFFCC', end_color='FFFFCC', fill_type='solid')
+        
+        # Format Final Combined Score cells below 70
+        if final_score_col:
+            for row in range(2, ws.max_row + 1):
+                cell = ws.cell(row=row, column=final_score_col)
+                try:
+                    score = float(cell.value)
+                    if score < 70:
+                        cell.fill = red_fill
+                except (ValueError, TypeError):
+                    pass
+        
+        # Format Semantic Score cells below 50
+        if semantic_score_col:
+            for row in range(2, ws.max_row + 1):
+                cell = ws.cell(row=row, column=semantic_score_col)
+                try:
+                    score = float(cell.value)
+                    if score < 50:
+                        cell.fill = red_fill
+                except (ValueError, TypeError):
+                    pass
+        
+        # Format SUB_MATERIAL_NAME cells with values
+        if sub_material_col:
+            for row in range(2, ws.max_row + 1):
+                cell = ws.cell(row=row, column=sub_material_col)
+                if cell.value and cell.value != '-':
+                    cell.fill = yellow_fill
+        
+        # Format Matched Master SUB_MATERIAL_NAME cells with values
+        if matched_sub_material_col:
+            for row in range(2, ws.max_row + 1):
+                cell = ws.cell(row=row, column=matched_sub_material_col)
+                if cell.value and cell.value != '-':
+                    cell.fill = yellow_fill
+        
+        # Save the formatted workbook
+        wb.save(output_file_path)
         
         return output_file_path, None
         
@@ -858,7 +933,7 @@ def api_map():
                 
                 # If ANN search fails, use linear search
                 if best_match is None:
-                    limited_master_items = list(master_dict.items())[:100]
+                    limited_master_items = list(master_dict.items())
                     for (master_material, master_sub_material, master_uom), values in limited_master_items:
                         material_score = fuzz.token_sort_ratio(str(material_name), str(master_material))
                         uom_score = fuzz.token_sort_ratio(str(uom), str(master_uom))
@@ -887,8 +962,8 @@ def api_map():
                             best_fuzzy_score = current_fuzzy_score
                             best_master_sub_material = master_sub_material
                 
-                # Use best match if score exceeds threshold
-                if best_match and best_score > 70:
+                # Use best match regardless of score
+                if best_match:
                     transaction_type, billable_date, billable_qty, document_id = best_match
                     result['output']['TRANSACTION_TYPE'] = transaction_type
                     result['output']['IMLUI_Billable Date'] = billable_date

@@ -1,0 +1,31 @@
+Log generated at: 2026-01-19 16:04:24.928
+================================================================================
+Upload and Process Operation
+================================================================================
+Processing Time:
+  Reading time: 0.0142 seconds
+  Vectorization time: 0.5521 seconds
+  Total processing time: 0.5664 seconds
+
+Data Information:
+  Total records: 50
+  Processed items: 50
+
+Matching Information:
+  Exact matches: 0
+  Semantic matches: 3
+  Fuzzy matches: 0
+  No matches: 47
+
+Vector Angular Similarities (Top 10):
+  Rank  | Similarity | Master Sub Material | Import Sub Material
+  ------------------------------------------------------------------------------------------
+     1 | 60.9544 | Labelling Out                  | VAS - Labelling               
+     2 | 49.0274 | Returns - Piece                | Returns- B2B                  
+     3 | 100.0000 | Inbound                        | Inbound                       
+
+Other Information:
+  use_semantic_matching: True
+  model_available: True
+  ann_index_available: True
+================================================================================

@@ -14,8 +14,10 @@ The TAC Semantic Mapping System is a Flask-based web application designed to int
 | fuzzywuzzy | 0.18.0  | Character-level string matching (fallback) |
 | sentence-transformers | 2.2.2 | Semantic text matching (primary method) |
 | numpy      | 1.21.2  | Mathematical operations for embedding calculations |
-| openpyxl   | 3.0.9   | Excel file reading/writing |
+| openpyxl   | 3.0.9   | Excel file reading/writing with cell formatting |
 | annoy      | 1.17.0  | Approximate nearest neighbor search for faster semantic matching |
+| PyJWT      | 2.4.0+  | JWT token generation and validation for API authentication |
+| Werkzeug   | 2.0.1+  | Secure filename handling for file uploads |
 
 ## System Architecture
 
@@ -34,6 +36,27 @@ The TAC Semantic Mapping System is a Flask-based web application designed to int
                                 │  (A.xlsx)          │
                                 │                     │
                                 └─────────────────────┘
+
+┌─────────────────────┐     ┌─────────────────────┐     ┌─────────────────────┐
+│                     │     │                     │     │                     │
+│  API Request        │────>│  Processing Engine  │────>│  API Response       │
+│  (JSON)             │     │                     │     │  (JSON)             │
+│                     │     │                     │     │                     │
+└─────────────────────┘     └─────────────────────┘     └─────────────────────┘
+          ↑                         │                         ↑
+          │                         │                         │
+          │                         │                         │
+          │                         │                         │
+          └─────────────────────────┼─────────────────────────┘
+                                    │
+                                    │
+                                    ↓
+                              ┌─────────────────────┐
+                              │                     │
+                              │  Master Dataset     │
+                              │  (A.xlsx)          │
+                              │                     │
+                              └─────────────────────┘
 ```
 
 ## Core Functionality
@@ -116,7 +139,31 @@ The system processes uploaded files and generates a result file with the followi
   - "Fuzzy Score": Fuzzy string matching score (0-100)
   - "Final Combined Score": Weighted average of semantic and fuzzy scores
   - "Matched Master SUB_MATERIAL_NAME": The master SUB_MATERIAL_NAME value that was matched
+- **Excel Cell Formatting**:
+  - Red fill for "Final Combined Score" < 70
+  - Red fill for "Semantic Score" < 50
+  - Yellow fill for "SUB_MATERIAL_NAME" columns with values
+- **Result File Naming**: `MappingResult_{timestamp}.xlsx` with timestamp for uniqueness
 - **Confidence scores** for each match (stored internally)
+
+## Directory Structure
+
+```
+TAC_SemanticMapping_APIEmbedding/
+├── app.py                  # Core application file
+├── requirements.txt        # Dependencies file
+├── templates/              # Flask templates directory
+├── models/                 # Model storage directory
+├── uploads/                # File upload directory
+├── Update Knowledge Base log/  # Knowledge base update logs
+├── Upload and Process log/     # File processing logs
+├── __pycache__/            # Python compilation cache
+├── test_files/             # Test files directory
+├── api_samples/            # API samples directory
+├── documentation/          # Documentation directory
+├── backups/                # Backup files directory
+└── other_files/            # Other files directory
+```
 
 ## Code Structure
 
@@ -203,6 +250,8 @@ fuzzywuzzy
 sentence-transformers
 numpy
 annoy
+PyJWT
+Werkzeug
 ```
 
 ## Usage Guide
@@ -218,8 +267,9 @@ annoy
 1. Navigate to http://localhost:5000/
 2. Upload your transaction data file (B.xlsx)
 3. Click "Upload and Process"
-4. The system will process the file and generate C.xlsx for download
-5. The result file will include predicted TRANSACTION_TYPE and Match Type
+4. The system will process the file and generate `MappingResult_{timestamp}.xlsx` for download
+5. The result file will include predicted TRANSACTION_TYPE, Match Type, and enhanced score columns
+6. Low scores will be highlighted in red, and SUB_MATERIAL_NAME columns will be highlighted in yellow
 
 ## Technical Highlights
 
@@ -252,6 +302,7 @@ The output file includes detailed information about each match, building trust i
 - "Semantic Score" and "Fuzzy Score" show the individual scores
 - "Final Combined Score" shows the weighted average
 - "Matched Master SUB_MATERIAL_NAME" shows which master value was matched
+- Visual formatting with color coding for low scores and important columns
 
 This transparency allows users to understand and verify each prediction.
 
@@ -288,6 +339,8 @@ This transparency allows users to understand and verify each prediction.
 | No AISemanticMapping matches | Model not loaded | Check console logs for model loading errors |
 | Low matching accuracy | Insufficient master data | Add more examples to A.xlsx |
 | Processing takes too long | Large input file | Split large files into smaller chunks |
+| API authentication failed | Invalid or expired token | Request new token from `/api/auth/login` endpoint |
+| Excel formatting not applied | openpyxl not installed | Install with `pip install openpyxl` |
 
 ### Logging
 
@@ -303,11 +356,16 @@ The system provides comprehensive logging for both operations:
 - Filename format: `Upload and Process_YYYYMMDDHHSSMM.log`
 - Records reading time, data count, vectorization time, vector similarities, and matching statistics
 
+**API Request Logs:**
+- Stored in the same log files as Upload and Process operations
+- Include API request details and processing times
+
 **Console Logs:**
 - Model loading status
 - Matching method used for each row
 - Error messages for failed operations
 - Performance metrics
+- API request processing status
 
 ## API Integration
 
@@ -317,9 +375,31 @@ The system now provides a RESTful API for programmatic access, allowing external
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/map` | POST | Perform semantic mapping for multiple items |
-| `/api/health` | GET | Check API health status |
-| `/api/docs` | GET | Get API documentation |
+| `/api/map` | POST | Perform semantic mapping for multiple items (requires authentication) |
+| `/api/health` | GET | Check API health status (requires authentication) |
+| `/api/docs` | GET | Get API documentation (requires authentication) |
+| `/api/auth/login` | POST | User login to get access token |
+
+### `/api/auth/login` Endpoint
+
+**Request Format:**
+
+```json
+{
+  "username": "testuser1",
+  "password": "maersktac901"
+}
+```
+
+**Response Format:**
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token_type": "Bearer",
+  "expires_in": 72000
+}
+```
 
 ### `/api/map` Endpoint
 
@@ -336,6 +416,9 @@ The system now provides a RESTful API for programmatic access, allowing external
   ]
 }
 ```
+
+**Headers:**
+- `Authorization: Bearer <access_token>`
 
 **Response Format:**
 
